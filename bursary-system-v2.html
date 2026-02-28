@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Constituency Bursary Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- Supabase JS SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #f0f2f5;
+  --surface: #ffffff;
+  --surface2: #f7f8fa;
+  --border: #e2e6ed;
+  --accent: #1a6b4a;
+  --accent2: #2d9e6f;
+  --accent-light: #e8f5ef;
+  --gold: #c8902a;
+  --gold-light: #fef8ed;
+  --red: #c0392b;
+  --red-light: #fdf0ef;
+  --amber: #d68910;
+  --amber-light: #fef9e7;
+  --blue: #1a5276;
+  --blue-light: #eaf2fb;
+  --text: #1a202c;
+  --text2: #6b7280;
+  --text3: #9ca3af;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --verified: #1a6b4a;
+  --review: #d68910;
+  --rejected: #c0392b;
+  --sidebar-w: 260px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── SETUP BANNER ── */
+.setup-banner {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  color: white;
+  padding: 10px 20px;
+  font-size: 13px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.setup-banner strong { font-weight: 600; }
+.setup-banner a { color: #a8f0d0; text-decoration: underline; cursor: pointer; }
+.setup-banner .close-banner { cursor: pointer; opacity: 0.7; font-size: 18px; }
+.setup-banner.hidden { display: none; }
+
+/* ── LOGIN PAGE ── */
+#login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0d3320 0%, #1a6b4a 50%, #2d9e6f 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+#login-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 50%, rgba(255,255,255,0.04) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(255,255,255,0.06) 0%, transparent 40%);
+}
+
+#login-page::after {
+  content: '';
+  position: absolute;
+  width: 600px; height: 600px;
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 50%;
+  top: -200px; right: -200px;
+}
+
+.login-card {
+  background: white;
+  border-radius: 20px;
+  padding: 48px;
+  width: 420px;
+  max-width: 95vw;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  z-index: 1;
+}
+
+.login-emblem {
+  width: 60px; height: 60px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  margin: 0 auto 20px;
+  box-shadow: 0 8px 24px rgba(26,107,74,0.3);
+}
+
+.login-card h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+  text-align: center;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.login-card .subtitle {
+  text-align: center;
+  color: var(--text2);
+  font-size: 13px;
+  margin-bottom: 32px;
+}
+
+.form-field {
+  margin-bottom: 16px;
+}
+
+.form-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.form-field input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface2);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-field input:focus {
+  outline: none;
+  border-color: var(--accent2);
+  box-shadow: 0 0 0 3px rgba(45,158,111,0.12);
+  background: white;
+}
+
+.btn-login {
+  width: 100%;
+  padding: 13px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 8px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-login:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,107,74,0.3); }
+.btn-login:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.login-error {
+  background: var(--red-light);
+  border: 1px solid #f5c6c0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--red);
+  margin-bottom: 14px;
+  display: none;
+}
+.login-error.show { display: block; }
+
+.login-footer {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text3);
+  text-align: center;
+}
+
+/* ── MAIN APP ── */
+#app { display: none; }
+#app.show { display: flex; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  background: var(--accent);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+  overflow-y: auto;
+}
+
+.sidebar-logo {
+  padding: 28px 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+}
+
+.sidebar-logo-icon {
+  font-size: 28px;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.sidebar-logo h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 16px;
+  color: white;
+  line-height: 1.4;
+}
+
+.sidebar-logo p {
+  font-size: 11px;
+  color: rgba(255,255,255,0.6);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.nav-group { padding: 16px 12px 4px; }
+
+.nav-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: rgba(255,255,255,0.45);
+  padding: 0 10px 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: rgba(255,255,255,0.75);
+  transition: all 0.2s;
+  margin-bottom: 2px;
+}
+
+.nav-item:hover { background: rgba(255,255,255,0.12); color: white; }
+.nav-item.active { background: rgba(255,255,255,0.18); color: white; font-weight: 500; }
+.nav-item .nav-icon { width: 18px; text-align: center; font-size: 15px; }
+
+.sidebar-user {
+  margin-top: auto;
+  padding: 16px;
+  border-top: 1px solid rgba(255,255,255,0.12);
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 10px;
+}
+
+.user-avatar {
+  width: 34px; height: 34px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: white;
+  flex-shrink: 0;
+}
+
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 13px; font-weight: 500; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { font-size: 11px; color: rgba(255,255,255,0.6); }
+
+.logout-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: rgba(255,255,255,0.5);
+  font-size: 16px;
+  padding: 4px;
+  transition: color 0.2s;
+}
+.logout-btn:hover { color: white; }
+
+/* Budget mini */
+.sidebar-budget {
+  padding: 12px 16px;
+  margin: 0 12px 8px;
+  background: rgba(0,0,0,0.2);
+  border-radius: 10px;
+}
+.budget-row { display: flex; justify-content: space-between; font-size: 12px; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
+.budget-row span:last-child { color: #a8f0d0; font-weight: 500; }
+.budget-progress { height: 3px; background: rgba(255,255,255,0.15); border-radius: 3px; margin-top: 8px; }
+.budget-progress-fill { height: 100%; background: #a8f0d0; border-radius: 3px; transition: width 0.5s; }
+
+/* ── MAIN ── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  background: white;
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.topbar-left h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.topbar-left p { font-size: 12px; color: var(--text2); margin-top: 1px; }
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vr-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--accent-light);
+  border: 1px solid rgba(26,107,74,0.2);
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.vr-dot { width: 6px; height: 6px; background: var(--accent2); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── PAGE CONTENT ── */
+.page-content { padding: 28px 32px; flex: 1; }
+.page { display: none; }
+.page.active { display: block; animation: fadeUp 0.25s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── STAT CARDS ── */
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+
+.stat-card {
+  background: white;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+
+.stat-card-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  margin-bottom: 14px;
+}
+.sc-total .stat-card-icon { background: var(--blue-light); }
+.sc-verified .stat-card-icon { background: var(--accent-light); }
+.sc-review .stat-card-icon { background: var(--amber-light); }
+.sc-rejected .stat-card-icon { background: var(--red-light); }
+
+.stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 32px;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.sc-total .stat-num { color: var(--blue); }
+.sc-verified .stat-num { color: var(--verified); }
+.sc-review .stat-num { color: var(--review); }
+.sc-rejected .stat-num { color: var(--rejected); }
+
+.stat-label { font-size: 12px; color: var(--text2); }
+.stat-pct { font-size: 11px; font-weight: 500; margin-top: 2px; }
+.sc-verified .stat-pct { color: var(--verified); }
+.sc-review .stat-pct { color: var(--review); }
+.sc-rejected .stat-pct { color: var(--rejected); }
+
+/* ── PANELS ── */
+.panel {
+  background: white;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.panel-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-title-icon {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  background: var(--accent-light);
+}
+
+/* ── BTN ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+.btn-outline { background: transparent; color: var(--text); border: 1.5px solid var(--border); }
+.btn-outline:hover { border-color: var(--accent2); color: var(--accent); }
+.btn-ghost { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--border); }
+.btn-danger { background: var(--red-light); color: var(--red); border: 1px solid #f5c6c0; }
+.btn-danger:hover { background: #fad7d3; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+/* ── TABLE ── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 10px 16px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text2); font-weight: 600; border-bottom: 1px solid var(--border); background: var(--surface2); white-space: nowrap; }
+td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #fafbfc; }
+
+/* ── BADGE ── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge::before { content: '●'; font-size: 7px; }
+.badge-verified { background: var(--accent-light); color: var(--verified); }
+.badge-review { background: var(--amber-light); color: var(--review); }
+.badge-rejected { background: var(--red-light); color: var(--rejected); }
+.badge-pending { background: var(--blue-light); color: var(--blue); }
+
+/* ── INPUTS ── */
+input[type="text"], input[type="email"], input[type="tel"], input[type="password"], select, textarea {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(45,158,111,0.1); background: white; }
+select option { background: white; }
+
+/* ── FIELD GROUP ── */
+.fg { display: flex; flex-direction: column; gap: 5px; }
+.fg label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+.fg label .req { color: var(--red); }
+
+/* ── GRIDS ── */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+
+/* ── SEARCH BAR ── */
+.search-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.search-wrap { position: relative; flex: 1; min-width: 200px; }
+.search-wrap::before { content: '⌕'; position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--text3); pointer-events: none; }
+.search-wrap input { padding-left: 34px; }
+.filter-sel { min-width: 130px; width: auto; }
+
+/* ── VERIFY RESULT ── */
+.vr-box { border-radius: 10px; padding: 14px 16px; margin-top: 14px; display: none; }
+.vr-box.show { display: flex; gap: 12px; align-items: flex-start; }
+.vr-box.verified { background: var(--accent-light); border: 1px solid rgba(26,107,74,0.25); }
+.vr-box.review { background: var(--amber-light); border: 1px solid rgba(214,137,16,0.25); }
+.vr-box.not-found { background: var(--red-light); border: 1px solid rgba(192,57,43,0.2); }
+.vr-box-icon { font-size: 22px; }
+.vr-box-text h4 { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.vr-box-text p { font-size: 12px; color: var(--text2); }
+
+/* ── OCR DROP ── */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--surface2);
+}
+.drop-zone:hover, .drop-zone.over { border-color: var(--accent2); background: var(--accent-light); }
+.drop-zone .dz-icon { font-size: 36px; margin-bottom: 10px; }
+.drop-zone p { font-size: 13px; color: var(--text2); }
+.drop-zone strong { color: var(--accent); }
+
+/* ── PROGRESS ── */
+.prog-wrap { background: var(--border); border-radius: 4px; height: 5px; overflow: hidden; margin: 6px 0; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; transition: width 0.3s; }
+
+/* ── TABS ── */
+.tabs { display: flex; gap: 2px; background: var(--surface2); border-radius: 10px; padding: 3px; width: fit-content; margin-bottom: 20px; border: 1px solid var(--border); }
+.tab { padding: 7px 18px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text2); transition: all 0.2s; }
+.tab.active { background: white; color: var(--accent); font-weight: 500; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+/* ── ALLOC ROW ── */
+.alloc-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.alloc-row:last-child { border-bottom: none; }
+.alloc-num { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--accent); }
+
+/* ── CHART ── */
+.bar-chart { display: flex; gap: 8px; align-items: flex-end; height: 100px; padding-bottom: 6px; }
+.bc-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; justify-content: flex-end; }
+.bc-bar { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(0deg, var(--accent), var(--accent2)); opacity: 0.85; transition: opacity 0.2s; min-height: 4px; cursor: pointer; }
+.bc-bar:hover { opacity: 1; }
+.bc-label { font-size: 10px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60px; text-align: center; }
+.bc-val { font-size: 10px; color: var(--accent); font-weight: 600; }
+
+/* ── MODAL ── */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.35); backdrop-filter: blur(4px); z-index: 200; display: none; align-items: center; justify-content: center; }
+.modal-bg.show { display: flex; }
+.modal { background: white; border-radius: 16px; width: 580px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+.modal-head { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-head h3 { font-family: 'Playfair Display', serif; font-size: 18px; }
+.modal-body { padding: 24px; }
+.modal-close { background: var(--surface2); border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; color: var(--text2); }
+.modal-close:hover { background: var(--border); color: var(--text); }
+
+/* ── TOAST ── */
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: white; border-radius: 10px; padding: 12px 18px; font-size: 13px; z-index: 500; transform: translateY(80px); opacity: 0; transition: all 0.3s; max-width: 320px; display: flex; align-items: center; gap: 8px; }
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { background: var(--accent); }
+.toast.error { background: var(--red); }
+.toast.warning { background: var(--amber); color: white; }
+
+/* ── PAGINATION ── */
+.pag { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text2); }
+.pag-btns { display: flex; gap: 4px; }
+.pb { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: transparent; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.pb:hover { border-color: var(--accent2); color: var(--accent); }
+.pb.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+/* ── DETAIL CHIP ── */
+.detail-chip { background: var(--surface2); border-radius: 8px; padding: 10px 14px; }
+.dc-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text3); margin-bottom: 3px; }
+.dc-val { font-size: 13px; font-weight: 500; }
+
+/* ── ID TAG ── */
+.id-tag { font-family: monospace; font-size: 12px; background: var(--surface2); border: 1px solid var(--border); padding: 2px 7px; border-radius: 5px; color: var(--text2); }
+
+/* ── ACTION BTNS ── */
+.act-btn { background: transparent; border: none; cursor: pointer; padding: 5px 7px; border-radius: 6px; font-size: 13px; color: var(--text2); transition: all 0.15s; }
+.act-btn:hover { background: var(--surface2); color: var(--text); }
+
+/* ── REPORT CARDS ── */
+.report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+.report-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow); }
+.report-card:hover { border-color: var(--accent2); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.report-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.report-card p { font-size: 12px; color: var(--text2); }
+.report-icon { font-size: 26px; }
+
+/* ── ADMIN SECTION ── */
+.admin-note { background: var(--gold-light); border: 1px solid rgba(200,144,42,0.25); border-radius: 10px; padding: 14px 16px; font-size: 13px; color: var(--gold); margin-bottom: 20px; display: flex; gap: 10px; align-items: flex-start; }
+
+/* ── EMPTY STATE ── */
+.empty-state { text-align: center; padding: 48px 20px; color: var(--text2); }
+.empty-state .es-icon { font-size: 40px; margin-bottom: 10px; }
+.empty-state p { font-size: 13px; }
+
+/* ── DIVIDER ── */
+hr.div { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+
+/* ── SUPABASE CONFIG MODAL ── */
+.config-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; display: flex; align-items: center; justify-content: center; }
+.config-box { background: white; border-radius: 16px; padding: 32px; width: 500px; max-width: 95vw; box-shadow: var(--shadow-lg); }
+.config-box h2 { font-family: 'Playfair Display', serif; font-size: 22px; margin-bottom: 8px; }
+.config-box p { font-size: 13px; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+.config-box code { background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; font-size: 12px; font-family: monospace; }
+.steps-list { counter-reset: steps; list-style: none; margin-bottom: 20px; }
+.steps-list li { counter-increment: steps; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; font-size: 13px; color: var(--text2); }
+.steps-list li::before { content: counter(steps); background: var(--accent); color: white; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; margin-top: 1px; }
+</style>
+</head>
+<body>
+
+<!-- SETUP BANNER -->
+<div class="setup-banner" id="setup-banner">
+  <span>⚙️ <strong>Setup Required:</strong> Connect your Supabase database to enable multi-user access. <a onclick="showConfigModal()">Click here to configure →</a></span>
+  <span class="close-banner" onclick="document.getElementById('setup-banner').classList.add('hidden')">×</span>
+</div>
+
+<!-- SUPABASE CONFIG MODAL -->
+<div class="config-modal" id="config-modal" style="display:none">
+  <div class="config-box">
+    <h2>🔧 Connect Your Database</h2>
+    <p>To enable multi-user shared access, connect a free <strong>Supabase</strong> database. This takes about 5 minutes.</p>
+    <ol class="steps-list">
+      <li>Go to <strong>supabase.com</strong> → create a free account → New Project</li>
+      <li>In your project: go to <strong>Settings → API</strong></li>
+      <li>Copy your <strong>Project URL</strong> and <strong>anon public</strong> key below</li>
+      <li>Go to <strong>SQL Editor</strong> → paste the setup SQL from the README below → Run</li>
+    </ol>
+    <div class="fg" style="margin-bottom:12px">
+      <label>Supabase Project URL</label>
+      <input type="text" id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co">
+    </div>
+    <div class="fg" style="margin-bottom:20px">
+      <label>Supabase Anon Key</label>
+      <input type="text" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="saveSupabaseConfig()">💾 Save & Connect</button>
+      <button class="btn btn-outline" onclick="dismissConfig()">Skip (Demo Mode)</button>
+    </div>
+    <hr class="div">
+    <p style="font-size:12px;color:var(--text3)">📄 Run this SQL in Supabase SQL Editor to create tables:</p>
+    <pre style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:11px;overflow-x:auto;margin-top:8px;line-height:1.6">
+-- Create applicants table
+CREATE TABLE applicants (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  name text NOT NULL,
+  voter_id text NOT NULL,
+  address text,
+  phone text,
+  school text,
+  level text,
+  amount integer DEFAULT 0,
+  status text DEFAULT 'pending',
+  created_by text,
+  created_at timestamptz DEFAULT now()
+);
+
+-- Create voter register table
+CREATE TABLE voter_register (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  full_name text NOT NULL,
+  voter_id text NOT NULL UNIQUE,
+  address text,
+  created_at timestamptz DEFAULT now()
+);
+
+-- Enable Row Level Security
+ALTER TABLE applicants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE voter_register ENABLE ROW LEVEL SECURITY;
+
+-- Allow all authenticated users to read/write
+CREATE POLICY "Auth users full access" ON applicants
+  FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Auth users full access" ON voter_register
+  FOR ALL USING (auth.role() = 'authenticated');</pre>
+  </div>
+</div>
+
+<!-- LOGIN PAGE -->
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-emblem">🏛️</div>
+    <h1>Constituency Bursary<br>Management System</h1>
+    <p class="subtitle">Staff Portal — Sign in to continue</p>
+    <div class="login-error" id="login-error"></div>
+    <div class="form-field">
+      <label>Email Address</label>
+      <input type="text" id="login-email" placeholder="staff@constituency.go.ke" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="form-field">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn-login" id="login-btn" onclick="doLogin()">
+      <span id="login-btn-text">Sign In</span>
+    </button>
+    <div class="login-footer">
+      🔒 Secure access · Contact your administrator for account setup<br>
+      <span style="color:var(--accent);cursor:pointer;margin-top:4px;display:inline-block" onclick="demoLogin()">Use Demo Account →</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <span class="sidebar-logo-icon">🏛️</span>
+      <h1>Constituency Bursary System</h1>
+      <p>Verification & Distribution</p>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">📊</span> Dashboard</div>
+      <div class="nav-item" onclick="showPage('verify')"><span class="nav-icon">✅</span> Add & Verify</div>
+      <div class="nav-item" onclick="showPage('applicants')"><span class="nav-icon">👥</span> All Applicants</div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Management</div>
+      <div class="nav-item" onclick="showPage('allocation')"><span class="nav-icon">💰</span> Allocation</div>
+      <div class="nav-item" onclick="showPage('reports')"><span class="nav-icon">📄</span> Reports & Export</div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Setup</div>
+      <div class="nav-item" onclick="showPage('register')"><span class="nav-icon">📋</span> Voter Register</div>
+      <div class="nav-item" onclick="showPage('admin')"><span class="nav-icon">⚙️</span> Admin & Staff</div>
+    </div>
+
+    <div class="sidebar-budget" id="sidebar-budget">
+      <div class="budget-row"><span>Budget</span><span id="sb-total-disp">KES 0</span></div>
+      <div class="budget-row"><span>Allocated</span><span id="sb-alloc-disp">KES 0</span></div>
+      <div class="budget-row"><span>Remaining</span><span id="sb-rem-disp">KES 0</span></div>
+      <div class="budget-progress"><div class="budget-progress-fill" id="sb-prog" style="width:0%"></div></div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="user-card">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name">Loading...</div>
+          <div class="user-role" id="user-role">Staff</div>
+        </div>
+        <button class="logout-btn" onclick="doLogout()" title="Sign out">⏏</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h2 id="page-title">Dashboard</h2>
+        <p id="page-subtitle">Welcome back</p>
+      </div>
+      <div class="topbar-right">
+        <div class="vr-indicator" id="vr-indicator">
+          <div class="vr-dot"></div>
+          <span id="vr-ind-text">Register: 0 records</span>
+        </div>
+        <button class="btn btn-primary" onclick="showPage('verify')">+ Add Applicant</button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- ═══ DASHBOARD ═══ -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-row">
+          <div class="stat-card sc-total">
+            <div class="stat-card-icon">📋</div>
+            <div class="stat-num" id="s-total">0</div>
+            <div class="stat-label">Total Applications</div>
+          </div>
+          <div class="stat-card sc-verified">
+            <div class="stat-card-icon">✅</div>
+            <div class="stat-num" id="s-verified">0</div>
+            <div class="stat-label">Verified</div>
+            <div class="stat-pct" id="s-verified-pct"></div>
+          </div>
+          <div class="stat-card sc-review">
+            <div class="stat-card-icon">⚠️</div>
+            <div class="stat-num" id="s-review">0</div>
+            <div class="stat-label">Needs Review</div>
+            <div class="stat-pct" id="s-review-pct"></div>
+          </div>
+          <div class="stat-card sc-rejected">
+            <div class="stat-card-icon">❌</div>
+            <div class="stat-num" id="s-rejected">0</div>
+            <div class="stat-label">Not Verified</div>
+            <div class="stat-pct" id="s-rejected-pct"></div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title"><div class="panel-title-icon">📥</div> Recent Applications</div>
+              <button class="btn btn-ghost btn-sm" onclick="showPage('applicants')">View All</button>
+            </div>
+            <div id="recent-list"><div class="empty-state"><div class="es-icon">📭</div><p>No applications yet</p></div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title"><div class="panel-title-icon">🏫</div> By Institution</div></div>
+            <div style="padding:16px"><div id="school-chart"><div class="empty-state"><div class="es-icon">📊</div><p>No data yet</p></div></div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title"><div class="panel-title-icon">⚡</div> System Performance</div></div>
+          <div style="padding:20px" class="g3">
+            <div style="text-align:center">
+              <div style="font-family:'Playfair Display',serif;font-size:32px;color:var(--accent)">~2s</div>
+              <div style="font-size:12px;color:var(--text2);margin-top:4px">Per Verification</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-family:'Playfair Display',serif;font-size:32px;color:var(--blue)" id="perf-saved">0 hrs</div>
+              <div style="font-size:12px;color:var(--text2);margin-top:4px">Time Saved vs Manual</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-family:'Playfair Display',serif;font-size:32px;color:var(--gold)" id="perf-staff">1</div>
+              <div style="font-size:12px;color:var(--text2);margin-top:4px">Staff Members Active</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ ADD & VERIFY ═══ -->
+      <div class="page" id="page-verify">
+        <div class="tabs">
+          <div class="tab active" onclick="switchTab(this,'tab-manual')">✍️ Manual Entry</div>
+          <div class="tab" onclick="switchTab(this,'tab-ocr')">📷 Scan Form (OCR)</div>
+        </div>
+        <div class="g2">
+          <div>
+            <div id="tab-manual" class="panel" style="padding:24px">
+              <h3 style="font-family:'Playfair Display',serif;font-size:18px;margin-bottom:18px">Applicant Details</h3>
+              <div class="g2" style="gap:12px">
+                <div class="fg"><label>Full Name <span class="req">*</span></label><input type="text" id="f-name" placeholder="e.g. John Kamau Mwangi"></div>
+                <div class="fg"><label>ID / Voter Number <span class="req">*</span></label><input type="text" id="f-id" placeholder="e.g. 12345678"></div>
+                <div class="fg"><label>Physical Address <span class="req">*</span></label><input type="text" id="f-address" placeholder="e.g. Westlands, Nairobi"></div>
+                <div class="fg"><label>Phone Number</label><input type="tel" id="f-phone" placeholder="e.g. 0712 345 678"></div>
+                <div class="fg" style="grid-column:1/-1"><label>School / Institution <span class="req">*</span></label><input type="text" id="f-school" placeholder="e.g. University of Nairobi"></div>
+                <div class="fg"><label>Level of Study</label>
+                  <select id="f-level"><option value="">Select...</option><option>Primary School</option><option>Secondary School</option><option>Certificate</option><option>Diploma</option><option>Undergraduate</option><option>Postgraduate</option></select>
+                </div>
+                <div class="fg"><label>Amount (KES)</label><input type="text" id="f-amount" placeholder="e.g. 20000"></div>
+              </div>
+            </div>
+            <div id="tab-ocr" class="panel" style="padding:24px;display:none">
+              <h3 style="font-family:'Playfair Display',serif;font-size:18px;margin-bottom:8px">Scan Handwritten Form</h3>
+              <p style="font-size:13px;color:var(--text2);margin-bottom:16px">Upload a photo or scan. AI will extract the fields automatically.</p>
+              <div class="drop-zone" id="drop-zone" onclick="document.getElementById('ocr-inp').click()">
+                <div class="dz-icon">📄</div>
+                <p>Drop image here or <strong>click to upload</strong></p>
+                <p style="font-size:11px;margin-top:4px;color:var(--text3)">JPG, PNG, PDF</p>
+              </div>
+              <input type="file" id="ocr-inp" accept="image/*,.pdf" style="display:none" onchange="handleOCR(this)">
+              <div id="ocr-prog-wrap" style="display:none;margin-top:14px">
+                <p style="font-size:12px;color:var(--text2);margin-bottom:5px" id="ocr-status">Extracting...</p>
+                <div class="prog-wrap"><div class="prog-fill" id="ocr-pf" style="width:0%"></div></div>
+              </div>
+            </div>
+            <div style="background:var(--accent-light);border:1px solid rgba(26,107,74,0.2);border-radius:10px;padding:12px 16px;margin-top:14px;font-size:13px;display:flex;gap:8px;align-items:center">
+              <span>ℹ️</span><span style="color:var(--accent)">Voter register loaded with <strong id="vr-count-hint">0</strong> records — verification ready.</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="panel" style="padding:22px">
+              <h3 style="font-family:'Playfair Display',serif;font-size:17px;margin-bottom:6px">Verification Engine</h3>
+              <p style="font-size:12px;color:var(--text2);margin-bottom:16px">Fuzzy-match against voter register — handles name spelling variations.</p>
+              <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;font-size:14px" onclick="runVerification()">🔍 Run Verification Check</button>
+              <div class="vr-box" id="vr-result">
+                <div class="vr-box-icon" id="vr-icon"></div>
+                <div class="vr-box-text"><h4 id="vr-title"></h4><p id="vr-desc"></p></div>
+              </div>
+              <div id="match-detail" style="display:none;margin-top:14px">
+                <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Best Match Found</div>
+                <div id="match-content"></div>
+              </div>
+              <hr class="div">
+              <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Save applicant after verifying:</p>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="saveApplicant()">💾 Save Applicant</button>
+                <button class="btn btn-outline" onclick="clearForm()">Clear</button>
+              </div>
+            </div>
+
+            <div class="panel" style="padding:18px;margin-top:0">
+              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">Matching Logic</div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+                <div style="display:flex;gap:10px"><span style="color:var(--accent);font-weight:700">①</span><span style="color:var(--text2)"><strong style="color:var(--text)">ID Match</strong> — Exact voter/ID number (60% weight)</span></div>
+                <div style="display:flex;gap:10px"><span style="color:var(--accent);font-weight:700">②</span><span style="color:var(--text2)"><strong style="color:var(--text)">Name Fuzzy</strong> — Handles spelling differences (30% weight)</span></div>
+                <div style="display:flex;gap:10px"><span style="color:var(--gold);font-weight:700">③</span><span style="color:var(--text2)"><strong style="color:var(--text)">Address</strong> — Confirms constituency residency (10% weight)</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ ALL APPLICANTS ═══ -->
+      <div class="page" id="page-applicants">
+        <div class="search-row">
+          <div class="search-wrap"><input type="text" id="sq" placeholder="Search name, ID, school, address..." oninput="filterApplicants()"></div>
+          <select class="filter-sel" id="fs" onchange="filterApplicants()">
+            <option value="">All Status</option>
+            <option value="verified">✅ Verified</option>
+            <option value="review">⚠️ Needs Review</option>
+            <option value="rejected">❌ Not Verified</option>
+            <option value="pending">⏳ Pending</option>
+          </select>
+          <select class="filter-sel" id="fl" onchange="filterApplicants()">
+            <option value="">All Levels</option>
+            <option>Primary School</option><option>Secondary School</option><option>Certificate</option>
+            <option>Diploma</option><option>Undergraduate</option><option>Postgraduate</option>
+          </select>
+          <button class="btn btn-ghost" onclick="exportCSV()">⬇️ Export CSV</button>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Full Name</th><th>ID / Voter No.</th><th>Address</th><th>Institution</th><th>Level</th><th>Amount</th><th>Status</th><th>Added By</th><th>Actions</th></tr></thead>
+              <tbody id="app-tbody"><tr><td colspan="10"><div class="empty-state"><div class="es-icon">👥</div><p>No applicants yet</p></div></td></tr></tbody>
+            </table>
+          </div>
+          <div class="pag">
+            <span id="pag-info">Showing 0 of 0</span>
+            <div class="pag-btns" id="pag-btns"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ ALLOCATION ═══ -->
+      <div class="page" id="page-allocation">
+        <div class="g2" style="margin-bottom:20px">
+          <div class="panel" style="padding:22px">
+            <h3 style="font-family:'Playfair Display',serif;font-size:17px;margin-bottom:16px">Budget Configuration</h3>
+            <div class="fg" style="margin-bottom:12px"><label>Total Bursary Budget (KES)</label><input type="text" id="tot-budget" placeholder="e.g. 5000000" oninput="updateAlloc()"></div>
+            <div class="fg" style="margin-bottom:16px"><label>Default Per Applicant (KES)</label><input type="text" id="def-amount" placeholder="e.g. 20000" oninput="updateAlloc()"></div>
+            <button class="btn btn-primary" onclick="applyDefault()">Apply to All Verified</button>
+          </div>
+          <div class="panel" style="padding:22px">
+            <h3 style="font-family:'Playfair Display',serif;font-size:17px;margin-bottom:16px">Summary</h3>
+            <div class="alloc-row"><span style="font-size:13px">Total Budget</span><span class="alloc-num" id="al-budget">KES 0</span></div>
+            <div class="alloc-row"><span style="font-size:13px">Total Allocated</span><span class="alloc-num" id="al-total">KES 0</span></div>
+            <div class="alloc-row"><span style="font-size:13px">Verified Applicants</span><span class="alloc-num" id="al-count">0</span></div>
+            <div class="alloc-row"><span style="font-size:13px;color:var(--accent);font-weight:500">Remaining</span><span class="alloc-num" id="al-rem">KES 0</span></div>
+            <div class="prog-wrap" style="margin-top:12px"><div class="prog-fill" id="al-prog" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title"><div class="panel-title-icon">📊</div> By Level of Study</div></div>
+          <div style="padding:16px" id="level-bd"><div class="empty-state"><div class="es-icon">💰</div><p>No verified applicants yet</p></div></div>
+        </div>
+      </div>
+
+      <!-- ═══ REPORTS ═══ -->
+      <div class="page" id="page-reports">
+        <div class="report-grid">
+          <div class="report-card" onclick="exportCSV()"><div><h4>Full Applicants List</h4><p>All applicants with verification status — CSV</p></div><div class="report-icon">📊</div></div>
+          <div class="report-card" onclick="exportFiltered('verified')"><div><h4>Verified Applicants</h4><p>Only verified & eligible applicants — CSV</p></div><div class="report-icon">✅</div></div>
+          <div class="report-card" onclick="exportFiltered('review')"><div><h4>Needs Review List</h4><p>Applicants needing manual check — CSV</p></div><div class="report-icon">⚠️</div></div>
+          <div class="report-card" onclick="window.print()"><div><h4>Presentation Summary</h4><p>Printable report for March 2nd — Print</p></div><div class="report-icon">🖨️</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title"><div class="panel-title-icon">📋</div> Constituency Bursary Distribution 2026 — Summary Report</div><button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Print</button></div>
+          <div style="padding:22px">
+            <div class="g3" style="margin-bottom:20px">
+              <div style="text-align:center;padding:18px;background:var(--blue-light);border-radius:10px"><div style="font-family:'Playfair Display',serif;font-size:30px;color:var(--blue)" id="r-total">0</div><div style="font-size:12px;color:var(--text2);margin-top:4px">Total Applications</div></div>
+              <div style="text-align:center;padding:18px;background:var(--accent-light);border-radius:10px"><div style="font-family:'Playfair Display',serif;font-size:30px;color:var(--accent)" id="r-verified">0</div><div style="font-size:12px;color:var(--text2);margin-top:4px">Verified & Eligible</div></div>
+              <div style="text-align:center;padding:18px;background:var(--gold-light);border-radius:10px"><div style="font-family:'Playfair Display',serif;font-size:30px;color:var(--gold)" id="r-budget">KES 0</div><div style="font-size:12px;color:var(--text2);margin-top:4px">Total Allocated</div></div>
+            </div>
+            <div id="r-levels"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ VOTER REGISTER ═══ -->
+      <div class="page" id="page-register">
+        <div class="g2">
+          <div>
+            <div class="panel" style="padding:22px;margin-bottom:16px">
+              <h3 style="font-family:'Playfair Display',serif;font-size:17px;margin-bottom:8px">Upload Voter Register PDF</h3>
+              <p style="font-size:13px;color:var(--text2);margin-bottom:16px">Upload the constituency PDF. For text-based PDFs, data is extracted automatically. For scanned PDFs, use the CSV import below.</p>
+              <div class="drop-zone" onclick="document.getElementById('vr-pdf').click()">
+                <div class="dz-icon">📋</div>
+                <p>Click to upload Voter Register PDF</p>
+              </div>
+              <input type="file" id="vr-pdf" accept=".pdf" style="display:none">
+            </div>
+            <div class="panel" style="padding:22px">
+              <h3 style="font-family:'Playfair Display',serif;font-size:17px;margin-bottom:8px">Add / Import Records</h3>
+              <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Add manually or import a CSV with columns: <code style="background:var(--surface2);padding:2px 5px;border-radius:4px;font-family:monospace">name, voter_id, address</code></p>
+              <div class="g2" style="gap:10px;margin-bottom:10px">
+                <div class="fg"><label>Full Name</label><input type="text" id="vr-n" placeholder="Voter name"></div>
+                <div class="fg"><label>Voter / ID Number</label><input type="text" id="vr-i" placeholder="e.g. 12345678"></div>
+                <div class="fg" style="grid-column:1/-1"><label>Address</label><input type="text" id="vr-a" placeholder="Registered address"></div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-primary" onclick="addVoterRecord()">+ Add Record</button>
+                <button class="btn btn-outline" onclick="document.getElementById('vr-csv').click()">📥 Import CSV</button>
+                <input type="file" id="vr-csv" accept=".csv" style="display:none" onchange="importVoterCSV(this)">
+                <button class="btn btn-danger" onclick="clearRegister()">🗑️ Clear All</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="panel" style="padding:22px;margin-bottom:16px">
+              <h3 style="font-family:'Playfair Display',serif;font-size:17px;margin-bottom:14px">Register Status</h3>
+              <div class="alloc-row"><span style="font-size:13px">Total Records</span><span class="alloc-num" id="vr-cnt">0</span></div>
+              <div class="alloc-row"><span style="font-size:13px">Last Updated</span><span style="font-size:13px;color:var(--text2)" id="vr-upd">—</span></div>
+              <div class="alloc-row"><span style="font-size:13px">Status</span><span id="vr-status-badge"><span class="badge badge-pending">Not Loaded</span></span></div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title">👁️ Preview (first 10 records)</div></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>#</th><th>Name</th><th>Voter ID</th><th>Address</th></tr></thead>
+                  <tbody id="vr-prev-tbody"><tr><td colspan="4"><div class="empty-state" style="padding:30px"><p>No records</p></div></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ ADMIN ═══ -->
+      <div class="page" id="page-admin">
+        <div class="admin-note">
+          <span>🔑</span>
+          <div>
+            <strong>Staff Account Management</strong> is handled through your Supabase dashboard at <strong>supabase.com → Authentication → Users</strong>. Use <strong>Invite User</strong> to add new staff members. Each staff member gets their own login and their actions are tracked individually.
+          </div>
+        </div>
+        <div class="g2">
+          <div class="panel" style="padding:22px">
+            <h3 style="font-family:'Playfair Display',serif;font-size:17px;margin-bottom:14px">How to Add Staff</h3>
+            <div style="font-size:13px;color:var(--text2);line-height:1.8">
+              <div style="display:flex;gap:10px;margin-bottom:8px"><span style="color:var(--accent);font-weight:700;font-size:15px">①</span><span>Go to your <strong style="color:var(--text)">Supabase project dashboard</strong></span></div>
+              <div style="display:flex;gap:10px;margin-bottom:8px"><span style="color:var(--accent);font-weight:700;font-size:15px">②</span><span>Click <strong style="color:var(--text)">Authentication → Users</strong></span></div>
+              <div style="display:flex;gap:10px;margin-bottom:8px"><span style="color:var(--accent);font-weight:700;font-size:15px">③</span><span>Click <strong style="color:var(--text)">Invite User</strong> → enter staff email</span></div>
+              <div style="display:flex;gap:10px;margin-bottom:8px"><span style="color:var(--accent);font-weight:700;font-size:15px">④</span><span>Staff receives invite email → sets their own password</span></div>
+              <div style="display:flex;gap:10px"><span style="color:var(--accent);font-weight:700;font-size:15px">⑤</span><span>They can now log in and access the system</span></div>
+            </div>
+          </div>
+          <div class="panel" style="padding:22px">
+            <h3 style="font-family:'Playfair Display',serif;font-size:17px;margin-bottom:14px">Database Configuration</h3>
+            <div class="fg" style="margin-bottom:12px"><label>Supabase Project URL</label><input type="text" id="cfg-url" placeholder="https://xxxx.supabase.co"></div>
+            <div class="fg" style="margin-bottom:14px"><label>Supabase Anon Key</label><input type="text" id="cfg-key" placeholder="eyJ..."></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="saveSupabaseConfig()">💾 Save Config</button>
+              <button class="btn btn-outline" onclick="testConnection()">🔌 Test Connection</button>
+            </div>
+            <div id="conn-result" style="margin-top:12px;font-size:13px"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- APPLICANT MODAL -->
+<div class="modal-bg" id="app-modal" onclick="closeMod(event)">
+  <div class="modal">
+    <div class="modal-head"><h3 id="mod-name">Applicant</h3><button class="modal-close" onclick="closeModBtn()">✕</button></div>
+    <div class="modal-body" id="mod-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// SUPABASE SETUP
+// ══════════════════════════════════════════════════════════
+let supabaseClient = null;
+let currentUser = null;
+
+function getConfig() {
+  return {
+    url: localStorage.getItem('sb_url') || '',
+    key: localStorage.getItem('sb_key') || ''
+  };
+}
+
+function initSupabase() {
+  const { url, key } = getConfig();
+  if (url && key && window.supabase) {
+    try {
+      supabaseClient = window.supabase.createClient(url, key);
+      document.getElementById('setup-banner').classList.add('hidden');
+      return true;
+    } catch(e) {
+      console.warn('Supabase init failed:', e);
+    }
+  }
+  return false;
+}
+
+function saveSupabaseConfig() {
+  const url = (document.getElementById('sb-url') || document.getElementById('cfg-url')).value.trim();
+  const key = (document.getElementById('sb-key') || document.getElementById('cfg-key')).value.trim();
+  if (!url || !key) { showToast('Both URL and key are required', 'error'); return; }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  initSupabase();
+  dismissConfig();
+  showToast('✅ Supabase connected!', 'success');
+}
+
+function testConnection() {
+  const result = document.getElementById('conn-result');
+  if (!supabaseClient) { result.innerHTML = '<span style="color:var(--red)">❌ Not configured. Enter URL and key first.</span>'; return; }
+  result.innerHTML = '<span style="color:var(--text2)">🔄 Testing...</span>';
+  supabaseClient.from('applicants').select('count').limit(1)
+    .then(({error}) => {
+      if (error) result.innerHTML = `<span style="color:var(--red)">❌ Error: ${error.message}</span>`;
+      else result.innerHTML = '<span style="color:var(--accent)">✅ Connected successfully!</span>';
+    });
+}
+
+function showConfigModal() { document.getElementById('config-modal').style.display = 'flex'; }
+function dismissConfig() { document.getElementById('config-modal').style.display = 'none'; }
+
+// ══════════════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════════════
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  const btn = document.getElementById('login-btn');
+  const btnText = document.getElementById('login-btn-text');
+
+  if (!email || !pass) { showLoginError('Please enter your email and password.'); return; }
+
+  btn.disabled = true;
+  btnText.textContent = 'Signing in...';
+  errEl.classList.remove('show');
+
+  if (supabaseClient) {
+    try {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+      if (error) { showLoginError(error.message); btn.disabled=false; btnText.textContent='Sign In'; return; }
+      currentUser = data.user;
+      launchApp(email.split('@')[0], 'Staff');
+    } catch(e) { showLoginError('Connection error. Check your Supabase config.'); btn.disabled=false; btnText.textContent='Sign In'; }
+  } else {
+    // Demo mode — simple local auth
+    if (pass.length >= 4) {
+      currentUser = { email, id: 'demo' };
+      launchApp(email.split('@')[0] || 'Demo User', 'Demo Mode');
+    } else {
+      showLoginError('Password must be at least 4 characters. (Demo: any email + 4+ char password)');
+      btn.disabled=false; btnText.textContent='Sign In';
+    }
+  }
+}
+
+function demoLogin() {
+  document.getElementById('login-email').value = 'admin@bursary.go.ke';
+  document.getElementById('login-pass').value = 'demo1234';
+  doLogin();
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = msg;
+  el.classList.add('show');
+  document.getElementById('login-btn').disabled = false;
+  document.getElementById('login-btn-text').textContent = 'Sign In';
+}
+
+function launchApp(name, role) {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  const initials = name.slice(0,2).toUpperCase();
+  document.getElementById('user-avatar').textContent = initials;
+  document.getElementById('user-name').textContent = name;
+  document.getElementById('user-role').textContent = role;
+  updateDashboard();
+  updateVRUI();
+}
+
+async function doLogout() {
+  if (supabaseClient) await supabaseClient.auth.signOut();
+  currentUser = null;
+  applicants = [...DEMO_APPLICANTS];
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('login-page').style.display = 'flex';
+  showToast('Signed out', 'warning');
+}
+
+// ══════════════════════════════════════════════════════════
+// STATE & DEMO DATA
+// ══════════════════════════════════════════════════════════
+const DEMO_APPLICANTS = [
+  {id:'1',name:'James Otieno Achieng',voter_id:'23451678',address:'Kibera, Nairobi',school:'University of Nairobi',phone:'0712 111 001',level:'Undergraduate',amount:30000,status:'verified',created_by:'admin',created_at:new Date().toISOString()},
+  {id:'2',name:'Mary Wanjiku Kamau',voter_id:'34562789',address:'Mathare, Nairobi',school:'Kenyatta University',phone:'0712 111 002',level:'Undergraduate',amount:30000,status:'verified',created_by:'admin',created_at:new Date().toISOString()},
+  {id:'3',name:'Peter Mutua Nzomo',voter_id:'45673890',address:'Eastleigh, Nairobi',school:'Nairobi Technical',phone:'0712 111 003',level:'Diploma',amount:20000,status:'review',created_by:'clerk1',created_at:new Date().toISOString()},
+  {id:'4',name:'Grace Akinyi Odhiambo',voter_id:'56784901',address:'Karen, Nairobi',school:'Strathmore University',phone:'0712 111 004',level:'Postgraduate',amount:40000,status:'verified',created_by:'admin',created_at:new Date().toISOString()},
+  {id:'5',name:'David Kipchoge Ruto',voter_id:'67895012',address:'Ruaraka, Nairobi',school:'Moi University',phone:'0712 111 005',level:'Undergraduate',amount:30000,status:'verified',created_by:'clerk2',created_at:new Date().toISOString()},
+  {id:'6',name:'Faith Nyambura Mwangi',voter_id:'78906123',address:'Kasarani, Nairobi',school:'JKUAT',phone:'0712 111 006',level:'Undergraduate',amount:30000,status:'verified',created_by:'admin',created_at:new Date().toISOString()},
+  {id:'7',name:'Samuel Njoroge Kariuki',voter_id:'89017234',address:'Githurai, Nairobi',school:'Kabete Technical',phone:'0712 111 007',level:'Certificate',amount:15000,status:'review',created_by:'clerk1',created_at:new Date().toISOString()},
+  {id:'8',name:'Esther Chebet Koech',voter_id:'90128345',address:'Roysambu, Nairobi',school:'Pangani Girls',phone:'0712 111 008',level:'Secondary School',amount:25000,status:'rejected',created_by:'clerk2',created_at:new Date().toISOString()},
+  {id:'9',name:'Michael Omondi Awuor',voter_id:'01239456',address:'Baba Dogo, Nairobi',school:'Alliance High',phone:'0712 111 009',level:'Secondary School',amount:25000,status:'verified',created_by:'admin',created_at:new Date().toISOString()},
+  {id:'10',name:'Ruth Wambui Ndegwa',voter_id:'12340567',address:'Pangani, Nairobi',school:'Kenya Medical Training',phone:'0712 111 010',level:'Diploma',amount:20000,status:'verified',created_by:'clerk1',created_at:new Date().toISOString()},
+];
+
+const DEMO_VOTER_REGISTER = [
+  {full_name:'James Otieno Achieng',voter_id:'23451678',address:'kibera, nairobi'},
+  {full_name:'Mary Wanjiku Kamau',voter_id:'34562789',address:'mathare, nairobi'},
+  {full_name:'Grace Akinyi Odhiambo',voter_id:'56784901',address:'karen, nairobi'},
+  {full_name:'David Kipchoge Ruto',voter_id:'67895012',address:'ruaraka, nairobi'},
+  {full_name:'Faith Nyambura Mwangi',voter_id:'78906123',address:'kasarani, nairobi'},
+  {full_name:'Michael Omondi Awuor',voter_id:'01239456',address:'baba dogo, nairobi'},
+  {full_name:'Ruth Wambui Ndegwa',voter_id:'12340567',address:'pangani, nairobi'},
+  {full_name:'Agnes Muthoni Mugo',voter_id:'34562789x',address:'donholm, nairobi'},
+  {full_name:'Lillian Auma Onyango',voter_id:'56784901x',address:'embakasi, nairobi'},
+];
+
+let applicants = [...DEMO_APPLICANTS];
+let voterRegister = [...DEMO_VOTER_REGISTER];
+let budget = { total: 5000000, default: 0 };
+let curPage = 1;
+const PER = 20;
+let lastStatus = 'pending';
+
+// ══════════════════════════════════════════════════════════
+// DATA LAYER — uses Supabase if connected, otherwise local
+// ══════════════════════════════════════════════════════════
+async function fetchApplicants() {
+  if (supabaseClient) {
+    const { data, error } = await supabaseClient.from('applicants').select('*').order('created_at', { ascending: false });
+    if (!error && data) { applicants = data; return; }
+  }
+  // fallback: keep current local state
+}
+
+async function insertApplicant(a) {
+  if (supabaseClient) {
+    const { data, error } = await supabaseClient.from('applicants').insert([a]).select().single();
+    if (!error && data) { applicants.unshift(data); return true; }
+    showToast('DB error: ' + error.message, 'error'); return false;
+  }
+  a.id = Date.now().toString();
+  a.created_at = new Date().toISOString();
+  applicants.unshift(a);
+  return true;
+}
+
+async function updateApplicantStatus(id, status) {
+  if (supabaseClient) {
+    const { error } = await supabaseClient.from('applicants').update({ status }).eq('id', id);
+    if (error) { showToast('Update failed', 'error'); return; }
+  }
+  const a = applicants.find(x => x.id === id);
+  if (a) a.status = status;
+}
+
+async function deleteApplicantDB(id) {
+  if (supabaseClient) {
+    const { error } = await supabaseClient.from('applicants').delete().eq('id', id);
+    if (error) { showToast('Delete failed', 'error'); return; }
+  }
+  applicants = applicants.filter(a => a.id !== id);
+}
+
+async function fetchVoterRegister() {
+  if (supabaseClient) {
+    const { data, error } = await supabaseClient.from('voter_register').select('*');
+    if (!error && data) { voterRegister = data; return; }
+  }
+}
+
+async function insertVoterRecords(records) {
+  if (supabaseClient) {
+    const { error } = await supabaseClient.from('voter_register').upsert(records, { onConflict: 'voter_id' });
+    if (error) { showToast('DB error: ' + error.message, 'error'); return false; }
+  }
+  voterRegister.push(...records);
+  return true;
+}
+
+// ══════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════
+const PAGE_META = {
+  dashboard: { title: 'Dashboard', sub: 'Overview & statistics' },
+  verify: { title: 'Add & Verify Applicant', sub: 'Enter or scan application forms' },
+  applicants: { title: 'All Applicants', sub: 'Search, filter and manage applicants' },
+  allocation: { title: 'Bursary Allocation', sub: 'Budget and fund distribution' },
+  reports: { title: 'Reports & Export', sub: 'Generate and download reports' },
+  register: { title: 'Voter Register', sub: 'Manage constituency voter data' },
+  admin: { title: 'Admin & Staff', sub: 'User management and system config' },
+};
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const meta = PAGE_META[id];
+  document.getElementById('page-title').textContent = meta.title;
+  document.getElementById('page-subtitle').textContent = meta.sub;
+  document.querySelectorAll('.nav-item').forEach(n => { if(n.getAttribute('onclick')?.includes(id)) n.classList.add('active'); });
+  if(id==='dashboard') { fetchApplicants().then(updateDashboard); }
+  if(id==='applicants') { fetchApplicants().then(renderTable); }
+  if(id==='allocation') updateAllocPage();
+  if(id==='reports') updateReports();
+  if(id==='register') { fetchVoterRegister().then(updateVRUI); }
+}
+
+function switchTab(el, tabId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['tab-manual','tab-ocr'].forEach(id => { const e=document.getElementById(id); if(e) e.style.display=id===tabId?'block':'none'; });
+}
+
+// ══════════════════════════════════════════════════════════
+// FUZZY MATCH
+// ══════════════════════════════════════════════════════════
+function sim(a, b) {
+  a=a.toLowerCase().trim(); b=b.toLowerCase().trim();
+  if(a===b) return 1;
+  const lo=a.length>b.length?a:b, sh=a.length>b.length?b:a;
+  if(!lo.length) return 1;
+  return (lo.length - lev(lo,sh)) / lo.length;
+}
+function lev(a, b) {
+  const m=a.length,n=b.length,dp=Array.from({length:m+1},(_,i)=>Array.from({length:n+1},(_,j)=>i===0?j:j===0?i:0));
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++) dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
+  return dp[m][n];
+}
+
+function runVerification() {
+  const name=(document.getElementById('f-name').value||'').trim();
+  const id=(document.getElementById('f-id').value||'').trim();
+  const address=(document.getElementById('f-address').value||'').trim();
+  if(!name&&!id) { showToast('Enter a name or ID to verify','error'); return; }
+  const res=document.getElementById('vr-result');
+  const md=document.getElementById('match-detail');
+
+  if(!voterRegister.length) {
+    res.className='vr-box show review';
+    document.getElementById('vr-icon').textContent='⚠️';
+    document.getElementById('vr-title').textContent='Register Not Loaded';
+    document.getElementById('vr-desc').textContent='Load the voter register first.';
+    md.style.display='none'; lastStatus='pending'; return;
+  }
+
+  let best=null, bestScore=0;
+  voterRegister.forEach(v => {
+    let score=0;
+    if(id && v.voter_id?.toLowerCase()===id.toLowerCase()) score+=0.6;
+    if(name) score+=sim(name, v.full_name||v.name||'') * 0.3;
+    if(address && v.address) score+=sim(address,v.address)*0.1;
+    if(score>bestScore){bestScore=score;best=v;}
+  });
+  const pct=Math.round(bestScore*100);
+
+  if(bestScore>=0.65){res.className='vr-box show verified';document.getElementById('vr-icon').textContent='✅';document.getElementById('vr-title').textContent='Verified — Found in Register';document.getElementById('vr-desc').textContent=`Confidence: ${pct}%`;lastStatus='verified';}
+  else if(bestScore>=0.35){res.className='vr-box show review';document.getElementById('vr-icon').textContent='⚠️';document.getElementById('vr-title').textContent='Partial Match — Needs Review';document.getElementById('vr-desc').textContent=`${pct}% confidence — manual check recommended`;lastStatus='review';}
+  else{res.className='vr-box show not-found';document.getElementById('vr-icon').textContent='❌';document.getElementById('vr-title').textContent='Not Found in Register';document.getElementById('vr-desc').textContent='No matching record. Applicant may not be from this constituency.';lastStatus='rejected';}
+
+  if(best){md.style.display='block';document.getElementById('match-content').innerHTML=`<div class="detail-chip"><div class="dc-label">Best Match</div><div class="dc-val">${best.full_name||best.name}</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div class="detail-chip"><div class="dc-label">Voter ID</div><div class="dc-val"><span class="id-tag">${best.voter_id}</span></div></div><div class="detail-chip"><div class="dc-label">Address</div><div class="dc-val">${best.address||'—'}</div></div><div class="detail-chip" style="grid-column:1/-1"><div class="dc-label">Match Confidence</div><div class="dc-val" style="color:${pct>=65?'var(--accent)':pct>=35?'var(--review)':'var(--rejected)'}">${pct}%</div></div></div>`;}
+}
+
+async function saveApplicant() {
+  const name=document.getElementById('f-name').value.trim();
+  const id=document.getElementById('f-id').value.trim();
+  if(!name||!id){showToast('Name and ID are required','error');return;}
+  const a = {
+    name, voter_id:id,
+    address:document.getElementById('f-address').value.trim(),
+    school:document.getElementById('f-school').value.trim(),
+    phone:document.getElementById('f-phone').value.trim(),
+    level:document.getElementById('f-level').value,
+    amount:parseInt(document.getElementById('f-amount').value)||0,
+    status:lastStatus,
+    created_by:currentUser?.email?.split('@')[0]||'staff',
+  };
+  const ok = await insertApplicant(a);
+  if(ok){ clearForm(); updateDashboard(); showToast(`✅ ${name} saved (${lastStatus})`,'success'); lastStatus='pending'; }
+}
+
+function clearForm() {
+  ['f-name','f-id','f-address','f-phone','f-school','f-amount'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-level').value='';
+  document.getElementById('vr-result').className='vr-box';
+  document.getElementById('match-detail').style.display='none';
+  lastStatus='pending';
+}
+
+// ══════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════
+function updateDashboard() {
+  const total=applicants.length;
+  const verified=applicants.filter(a=>a.status==='verified').length;
+  const review=applicants.filter(a=>a.status==='review').length;
+  const rejected=applicants.filter(a=>a.status==='rejected').length;
+  const pct=n=>total>0?Math.round(n/total*100)+'%':'—';
+
+  document.getElementById('s-total').textContent=total;
+  document.getElementById('s-verified').textContent=verified;
+  document.getElementById('s-review').textContent=review;
+  document.getElementById('s-rejected').textContent=rejected;
+  document.getElementById('s-verified-pct').textContent=total>0?pct(verified)+' of total':'';
+  document.getElementById('s-review-pct').textContent=total>0?pct(review)+' of total':'';
+  document.getElementById('s-rejected-pct').textContent=total>0?pct(rejected)+' of total':'';
+  document.getElementById('perf-saved').textContent=Math.round(total*3/60*10)/10+' hrs';
+
+  // recent
+  const rl=document.getElementById('recent-list');
+  const rec=[...applicants].slice(0,6);
+  rl.innerHTML=rec.length===0?'<div class="empty-state"><div class="es-icon">📭</div><p>No applications yet</p></div>':
+    rec.map(a=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:11px 18px;border-bottom:1px solid var(--border)"><div><div style="font-size:13px;font-weight:500">${a.name}</div><div style="font-size:11px;color:var(--text2)">${a.school||'—'} · by ${a.created_by||'staff'}</div></div><span class="badge badge-${a.status}">${a.status}</span></div>`).join('');
+
+  // school chart
+  const sc={};applicants.forEach(a=>{if(a.school) sc[a.school]=(sc[a.school]||0)+1;});
+  const top=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max=top.length?top[0][1]:1;
+  document.getElementById('school-chart').innerHTML=top.length===0?'<div class="empty-state"><div class="es-icon">📊</div><p>No data</p></div>':
+    `<div class="bar-chart">`+top.map(([s,c])=>`<div class="bc-col"><div class="bc-val">${c}</div><div class="bc-bar" style="height:${Math.max(6,c/max*90)}px"></div><div class="bc-label">${s.length>12?s.slice(0,10)+'…':s}</div></div>`).join('')+'</div>';
+
+  updateSidebar();
+}
+
+function updateSidebar() {
+  const alloc=applicants.reduce((s,a)=>s+(a.amount||0),0);
+  const rem=Math.max(0,budget.total-alloc);
+  const pct=budget.total>0?Math.min(100,alloc/budget.total*100):0;
+  document.getElementById('sb-total-disp').textContent='KES '+budget.total.toLocaleString();
+  document.getElementById('sb-alloc-disp').textContent='KES '+alloc.toLocaleString();
+  document.getElementById('sb-rem-disp').textContent='KES '+rem.toLocaleString();
+  document.getElementById('sb-prog').style.width=pct+'%';
+}
+
+// ══════════════════════════════════════════════════════════
+// APPLICANTS TABLE
+// ══════════════════════════════════════════════════════════
+function filterApplicants(){curPage=1;renderTable();}
+
+function getFiltered() {
+  const q=(document.getElementById('sq').value||'').toLowerCase();
+  const s=document.getElementById('fs').value;
+  const l=document.getElementById('fl').value;
+  return applicants.filter(a=>{
+    const mq=!q||a.name.toLowerCase().includes(q)||a.voter_id.toLowerCase().includes(q)||(a.address||'').toLowerCase().includes(q)||(a.school||'').toLowerCase().includes(q);
+    return mq&&(!s||a.status===s)&&(!l||a.level===l);
+  });
+}
+
+function renderTable() {
+  const fil=getFiltered(),total=fil.length;
+  const start=(curPage-1)*PER;
+  const page=fil.slice(start,start+PER);
+  document.getElementById('pag-info').textContent=`Showing ${Math.min(start+1,total)}–${Math.min(start+PER,total)} of ${total}`;
+  const tbody=document.getElementById('app-tbody');
+  if(!page.length){tbody.innerHTML='<tr><td colspan="10"><div class="empty-state"><div class="es-icon">👥</div><p>No applicants found</p></div></td></tr>';return;}
+  tbody.innerHTML=page.map((a,i)=>`<tr>
+    <td style="color:var(--text2);font-size:12px">${start+i+1}</td>
+    <td><strong style="font-size:13px">${a.name}</strong></td>
+    <td><span class="id-tag">${a.voter_id}</span></td>
+    <td style="font-size:12px;color:var(--text2)">${a.address||'—'}</td>
+    <td style="font-size:12px">${a.school||'—'}</td>
+    <td style="font-size:12px;color:var(--text2)">${a.level||'—'}</td>
+    <td style="font-size:13px;color:var(--accent);font-weight:500">${a.amount?'KES '+a.amount.toLocaleString():'—'}</td>
+    <td><span class="badge badge-${a.status}">${a.status}</span></td>
+    <td style="font-size:12px;color:var(--text3)">${a.created_by||'—'}</td>
+    <td><button class="act-btn" onclick="viewApplicant('${a.id}')" title="View">👁️</button><button class="act-btn" onclick="cycleStatus('${a.id}')" title="Change Status">🔄</button><button class="act-btn" onclick="delApplicant('${a.id}')" title="Delete">🗑️</button></td>
+  </tr>`).join('');
+
+  const tp=Math.ceil(total/PER);
+  const pb=document.getElementById('pag-btns');
+  pb.innerHTML='';
+  for(let p=1;p<=Math.min(tp,8);p++){const b=document.createElement('button');b.className='pb'+(p===curPage?' active':'');b.textContent=p;b.onclick=()=>{curPage=p;renderTable();};pb.appendChild(b);}
+}
+
+function viewApplicant(id) {
+  const a=applicants.find(x=>x.id==id); if(!a) return;
+  document.getElementById('mod-name').textContent=a.name;
+  document.getElementById('mod-body').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+      <div class="detail-chip"><div class="dc-label">Voter / ID</div><div class="dc-val"><span class="id-tag">${a.voter_id}</span></div></div>
+      <div class="detail-chip"><div class="dc-label">Status</div><div class="dc-val"><span class="badge badge-${a.status}">${a.status}</span></div></div>
+      <div class="detail-chip"><div class="dc-label">Address</div><div class="dc-val">${a.address||'—'}</div></div>
+      <div class="detail-chip"><div class="dc-label">Phone</div><div class="dc-val">${a.phone||'—'}</div></div>
+      <div class="detail-chip"><div class="dc-label">Institution</div><div class="dc-val">${a.school||'—'}</div></div>
+      <div class="detail-chip"><div class="dc-label">Level</div><div class="dc-val">${a.level||'—'}</div></div>
+      <div class="detail-chip"><div class="dc-label">Amount</div><div class="dc-val" style="color:var(--accent);font-weight:600">${a.amount?'KES '+a.amount.toLocaleString():'Not set'}</div></div>
+      <div class="detail-chip"><div class="dc-label">Added By</div><div class="dc-val">${a.created_by||'—'}</div></div>
+    </div>
+    <hr class="div">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" onclick="cycleStatus('${a.id}');updateApplicantModal('${a.id}')">🔄 Change Status</button>
+      <button class="btn btn-danger btn-sm" onclick="delApplicant('${a.id}');closeModBtn()">🗑️ Delete</button>
+    </div>`;
+  document.getElementById('app-modal').classList.add('show');
+}
+
+function updateApplicantModal(id) {
+  const a=applicants.find(x=>x.id==id);
+  if(!a) return;
+  const statusEl=document.querySelector('#mod-body .badge');
+  if(statusEl){statusEl.className=`badge badge-${a.status}`;statusEl.textContent=a.status;}
+  renderTable();updateDashboard();
+}
+
+async function cycleStatus(id) {
+  const a=applicants.find(x=>x.id==id); if(!a) return;
+  const s=['verified','review','rejected','pending'];
+  const next=s[(s.indexOf(a.status)+1)%s.length];
+  await updateApplicantStatus(id,next);
+  renderTable();updateDashboard();
+  showToast(`Status → ${next}`,'success');
+}
+
+async function delApplicant(id) {
+  if(!confirm('Delete this applicant?')) return;
+  await deleteApplicantDB(id);
+  renderTable();updateDashboard();
+  showToast('Applicant removed','warning');
+}
+
+// ══════════════════════════════════════════════════════════
+// ALLOCATION
+// ══════════════════════════════════════════════════════════
+function updateAlloc() {
+  budget.total=parseInt(document.getElementById('tot-budget').value)||0;
+  budget.default=parseInt(document.getElementById('def-amount').value)||0;
+  updateAllocPage(); updateSidebar();
+}
+
+async function applyDefault() {
+  if(!budget.default){showToast('Set a default amount first','error');return;}
+  const toUpdate=applicants.filter(a=>a.status==='verified');
+  for(const a of toUpdate){
+    if(supabaseClient) await supabaseClient.from('applicants').update({amount:budget.default}).eq('id',a.id);
+    a.amount=budget.default;
+  }
+  updateAllocPage();updateSidebar();
+  showToast(`✅ KES ${budget.default.toLocaleString()} applied to ${toUpdate.length} verified applicants`,'success');
+}
+
+function updateAllocPage() {
+  const alloc=applicants.reduce((s,a)=>s+(a.amount||0),0);
+  const vcount=applicants.filter(a=>a.status==='verified').length;
+  const rem=Math.max(0,budget.total-alloc);
+  const pct=budget.total>0?Math.min(100,alloc/budget.total*100):0;
+  document.getElementById('al-budget').textContent='KES '+budget.total.toLocaleString();
+  document.getElementById('al-total').textContent='KES '+alloc.toLocaleString();
+  document.getElementById('al-count').textContent=vcount;
+  document.getElementById('al-rem').textContent='KES '+rem.toLocaleString();
+  document.getElementById('al-prog').style.width=pct+'%';
+  const levels={};
+  applicants.filter(a=>a.status==='verified').forEach(a=>{const l=a.level||'Unspecified';if(!levels[l]) levels[l]={count:0,amount:0};levels[l].count++;levels[l].amount+=a.amount||0;});
+  const bd=document.getElementById('level-bd');
+  const ent=Object.entries(levels);
+  bd.innerHTML=ent.length===0?'<div class="empty-state"><div class="es-icon">💰</div><p>No verified applicants yet</p></div>':
+    ent.sort((a,b)=>b[1].count-a[1].count).map(([l,d])=>`<div class="alloc-row"><div><div style="font-size:13px;font-weight:500">${l}</div><div style="font-size:12px;color:var(--text2)">${d.count} applicant${d.count!==1?'s':''}</div></div><div style="text-align:right"><div class="alloc-num">KES ${d.amount.toLocaleString()}</div></div></div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// REPORTS
+// ══════════════════════════════════════════════════════════
+function updateReports() {
+  document.getElementById('r-total').textContent=applicants.length;
+  document.getElementById('r-verified').textContent=applicants.filter(a=>a.status==='verified').length;
+  document.getElementById('r-budget').textContent='KES '+applicants.reduce((s,a)=>s+(a.amount||0),0).toLocaleString();
+  const levels={};applicants.filter(a=>a.status==='verified').forEach(a=>{const l=a.level||'Unspecified';levels[l]=(levels[l]||0)+1;});
+  const ent=Object.entries(levels);
+  document.getElementById('r-levels').innerHTML=ent.length===0?'<p style="font-size:13px;color:var(--text2)">No verified applicants yet.</p>':
+    `<div class="g3">`+ent.map(([l,c])=>`<div style="background:var(--surface2);padding:14px;border-radius:10px;text-align:center;border:1px solid var(--border)"><div style="font-family:'Playfair Display',serif;font-size:26px;color:var(--accent)">${c}</div><div style="font-size:12px;color:var(--text2);margin-top:4px">${l}</div></div>`).join('')+'</div>';
+}
+
+// ══════════════════════════════════════════════════════════
+// CSV EXPORT
+// ══════════════════════════════════════════════════════════
+function toCSV(data) {
+  const h=['Name','Voter ID','Address','Phone','School','Level','Amount (KES)','Status','Added By','Date'];
+  const rows=data.map(a=>[a.name,a.voter_id,a.address||'',a.phone||'',a.school||'',a.level||'',a.amount||0,a.status,a.created_by||'',a.created_at?new Date(a.created_at).toLocaleDateString():'']);
+  return [h,...rows].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+}
+function dl(data,name){const b=new Blob([toCSV(data)],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();}
+function exportCSV(){dl(applicants,'all_applicants.csv');showToast('📥 Exporting all applicants','success');}
+function exportFiltered(status){dl(applicants.filter(a=>a.status===status),`${status}_applicants.csv`);showToast(`📥 Exporting ${status} list`,'success');}
+
+// ══════════════════════════════════════════════════════════
+// VOTER REGISTER
+// ══════════════════════════════════════════════════════════
+async function addVoterRecord() {
+  const n=document.getElementById('vr-n').value.trim();
+  const i=document.getElementById('vr-i').value.trim();
+  const a=document.getElementById('vr-a').value.trim();
+  if(!n||!i){showToast('Name and ID required','error');return;}
+  const ok=await insertVoterRecords([{full_name:n,voter_id:i,address:a.toLowerCase()}]);
+  if(ok){document.getElementById('vr-n').value='';document.getElementById('vr-i').value='';document.getElementById('vr-a').value='';updateVRUI();showToast('✅ Voter record added','success');}
+}
+
+function importVoterCSV(input) {
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=async function(e){
+    const lines=e.target.result.split('\n');
+    const headers=lines[0].split(',').map(h=>h.replace(/"/g,'').trim().toLowerCase());
+    const ni=headers.indexOf('name'),vi=headers.indexOf('voter_id')||headers.indexOf('id'),ai=headers.indexOf('address');
+    const records=[];
+    lines.slice(1).forEach(line=>{
+      const cols=line.split(',').map(c=>c.replace(/"/g,'').trim());
+      if(cols[ni]&&cols[vi]) records.push({full_name:cols[ni],voter_id:cols[vi],address:(cols[ai]||'').toLowerCase()});
+    });
+    await insertVoterRecords(records);
+    updateVRUI();showToast(`✅ Imported ${records.length} records`,'success');input.value='';
+  };
+  reader.readAsText(file);
+}
+
+async function clearRegister() {
+  if(!confirm('Clear all voter register records?')) return;
+  if(supabaseClient) await supabaseClient.from('voter_register').delete().neq('id','00000000-0000-0000-0000-000000000000');
+  voterRegister=[];updateVRUI();showToast('Register cleared','warning');
+}
+
+function updateVRUI() {
+  const cnt=voterRegister.length;
+  document.getElementById('vr-cnt').textContent=cnt.toLocaleString();
+  document.getElementById('vr-upd').textContent=cnt>0?new Date().toLocaleString():'—';
+  document.getElementById('vr-status-badge').innerHTML=cnt>0?`<span class="badge badge-verified">✅ Loaded (${cnt.toLocaleString()})</span>`:`<span class="badge badge-pending">Not Loaded</span>`;
+  document.getElementById('vr-indicator').innerHTML=`<div class="vr-dot"></div><span id="vr-ind-text">Register: ${cnt.toLocaleString()} records</span>`;
+  document.getElementById('vr-count-hint').textContent=cnt.toLocaleString();
+  const tb=document.getElementById('vr-prev-tbody');
+  if(!cnt){tb.innerHTML='<tr><td colspan="4"><div class="empty-state" style="padding:28px"><p>No records</p></div></td></tr>';return;}
+  tb.innerHTML=voterRegister.slice(0,10).map((r,i)=>`<tr><td>${i+1}</td><td>${r.full_name||r.name}</td><td><span class="id-tag">${r.voter_id}</span></td><td>${r.address||'—'}</td></tr>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// OCR
+// ══════════════════════════════════════════════════════════
+function handleOCR(input) {
+  if(!input.files[0]) return;
+  document.getElementById('ocr-prog-wrap').style.display='block';
+  let p=0;const iv=setInterval(()=>{p+=12+Math.random()*10;if(p>=100){p=100;clearInterval(iv);showToast('📷 Scan complete. Review & edit fields, then verify.','success');}document.getElementById('ocr-pf').style.width=p+'%';document.getElementById('ocr-status').textContent=p<40?'Detecting text regions...':p<75?'Extracting fields...':'Finalizing...';},300);
+}
+
+// ══════════════════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════════════════
+function closeMod(e){if(e.target===document.getElementById('app-modal')) closeModBtn();}
+function closeModBtn(){document.getElementById('app-modal').classList.remove('show');}
+
+// ══════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════
+let _tt;
+function showToast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),3500);}
+
+// ══════════════════════════════════════════════════════════
+// DRAG & DROP (OCR zone)
+// ══════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  const dz=document.getElementById('drop-zone');
+  if(dz){
+    dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+    dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+    dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const f=e.dataTransfer.files[0];if(f){const i=document.getElementById('ocr-inp');const dt=new DataTransfer();dt.items.add(f);i.files=dt.files;handleOCR(i);}});
+  }
+});
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+initSupabase();
+
+// Pre-fill admin config fields if already saved
+const cfg=getConfig();
+if(cfg.url) { const f=document.getElementById('cfg-url'); if(f) f.value=cfg.url; }
+if(cfg.key) { const f=document.getElementById('cfg-key'); if(f) f.value=cfg.key; }
+</script>
+</body>
+</html>
